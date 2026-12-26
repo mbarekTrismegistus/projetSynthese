@@ -18,6 +18,9 @@
       { "name": "Counselor applications", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{CONSEILLER_TOKEN}}" }], "url": "http://localhost:9999/credit-requests" } },
       { "name": "Counselor decision", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{CONSEILLER_TOKEN}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"decision\":\"ACCEPTED\",\"reason\":\"Meets criteria\"}" }, "url": "http://localhost:9999/credit-requests/{{CREDIT_REFERENCE}}/decision" } },
       { "name": "Counselor dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{CONSEILLER_TOKEN}}" }], "url": "http://localhost:9999/credit-requests/dashboard" } }
+    ] },
+    { "name": "Notifications", "item": [
+      { "name": "My decision notifications", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{CLIENT_TOKEN}}" }], "url": "http://localhost:9999/notifications/mine" } }
     ] }
   ],
   "variable": [
