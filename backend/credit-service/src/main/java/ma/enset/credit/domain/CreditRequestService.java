@@ -48,8 +48,12 @@ public class CreditRequestService {
 
     @Transactional
     public CreditRequest submitTelegram(String customerSubject, BigDecimal amount, int durationMonths, String requestId) {
-        if (requestId == null || !requestId.matches("[0-9a-fA-F-]{36}")) {
+        if (requestId == null || !requestId.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")) {
             throw new IllegalArgumentException("A valid Telegram request ID is required");
+        }
+        if (amount == null || amount.signum() <= 0 || amount.scale() > 2 || amount.precision() > 19
+                || durationMonths < 1 || durationMonths > 360) {
+            throw new IllegalArgumentException("Invalid credit amount or duration");
         }
         var existing = repository.findByTelegramRequestId(requestId);
         if (existing.isPresent()) {

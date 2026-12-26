@@ -57,6 +57,7 @@ class TelegramCreditTest {
         assertEquals(request.getReference(), telegram.submit(123L, new BigDecimal("2500.00"), 12, requestId).getReference());
         assertThrows(IllegalStateException.class,
                 () -> telegram.submit(123L, new BigDecimal("2501.00"), 12, requestId));
+        assertThrows(IllegalArgumentException.class, () -> telegram.submit(123L, null, 12, requestId));
         assertEquals("client-a", request.getCustomerSubject());
         assertEquals(SubmissionChannel.TELEGRAM, request.getChannel());
         assertEquals(request.getReference(), telegram.status(123L, request.getReference()).getReference());
