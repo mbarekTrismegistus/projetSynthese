@@ -41,6 +41,11 @@ export interface CreditNotification {
   decidedAt: string;
   createdAt: string;
 }
+export interface TelegramLinkCode {
+  code: string;
+  expiresAt: string;
+  alreadyLinked: boolean;
+}
 @Injectable({ providedIn: "root" })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -70,6 +75,12 @@ export class ApiService {
   }
   myCreditRequests(): Observable<CreditRequest[]> {
     return this.http.get<CreditRequest[]>(`${this.base}/credit-requests/mine`);
+  }
+  telegramLinkStatus(): Observable<{ linked: boolean }> {
+    return this.http.get<{ linked: boolean }>(`${this.base}/telegram-link`);
+  }
+  issueTelegramLink(): Observable<TelegramLinkCode> {
+    return this.http.post<TelegramLinkCode>(`${this.base}/telegram-link`, {});
   }
   creditRequests(from = "", to = ""): Observable<CreditRequest[]> {
     const params: Record<string, string> = {};
