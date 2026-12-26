@@ -32,6 +32,15 @@ export interface CreditDashboard {
   rejected: number;
   averageDecisionDelaySeconds: number | null;
 }
+export interface CreditNotification {
+  eventId: string;
+  reference: string;
+  customerSubject: string;
+  status: "ACCEPTED" | "REJECTED";
+  decisionReason: string;
+  decidedAt: string;
+  createdAt: string;
+}
 @Injectable({ providedIn: "root" })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -83,5 +92,8 @@ export class ApiService {
       `${this.base}/credit-requests/${encodeURIComponent(reference)}/decision`,
       { decision, reason },
     );
+  }
+  myNotifications(): Observable<CreditNotification[]> {
+    return this.http.get<CreditNotification[]>(`${this.base}/notifications/mine`);
   }
 }

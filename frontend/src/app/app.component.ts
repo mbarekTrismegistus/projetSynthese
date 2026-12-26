@@ -13,6 +13,7 @@ import { AuthService } from "./core/auth.service";
         <div class="navbar-nav ms-auto align-items-center">
           @if (auth.hasRole("CLIENT")) {
             <a class="nav-link" routerLink="/credit" routerLinkActive="active">My credit</a>
+            <a class="nav-link" routerLink="/notifications" routerLinkActive="active">Notifications</a>
           }
           @if (auth.hasRole("CONSEILLER")) {
             <a class="nav-link" routerLink="/advisor" routerLinkActive="active">Dashboard</a>
