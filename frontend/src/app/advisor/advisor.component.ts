@@ -44,7 +44,7 @@ import { ApiService, CreditDashboard, CreditRequest } from "../core/api.service"
       </div></div>
       <div class="col-md-3"><div class="card card-body">
         <div class="text-secondary">Average decision time</div>
-        <strong class="fs-3">{{ averageHours() }}</strong>
+        <strong class="fs-3">{{ averageDelay() }}</strong>
       </div></div>
     </div>
 
@@ -161,9 +161,12 @@ export class AdvisorComponent {
     });
   }
 
-  averageHours(): string {
+  averageDelay(): string {
     const seconds = this.dashboard()?.averageDecisionDelaySeconds;
-    return seconds == null ? "—" : `${Math.round(seconds / 360) / 10} h`;
+    if (seconds == null) return "—";
+    if (seconds < 60) return `${seconds} s`;
+    if (seconds < 3600) return `${Math.floor(seconds / 60)} min ${seconds % 60} s`;
+    return `${Math.floor(seconds / 3600)} h ${Math.floor((seconds % 3600) / 60)} min`;
   }
 
   statusText(status: CreditRequest["status"]): string {
