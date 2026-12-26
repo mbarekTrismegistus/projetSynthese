@@ -14,7 +14,7 @@ spring:
     show-sql: true
   h2:
     console:
-      enabled: true
+      enabled: false
   cloud:
     config:
       enabled: false
@@ -39,3 +39,6 @@ spring.ai.mcp.server.name: ebank-service
 spring.ai.mcp.server.version: 1.0.0
 spring.ai.mcp.server.protocol: STREAMABLE
 springdoc.swagger-ui.path: /swagger-ui.html
+spring.security.oauth2.resourceserver.jwt.issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/ebank}
+ebank.internal.client-id: ${EBANK_INTERNAL_CLIENT_ID:ebank-internal}
+ebank.internal.client-secret: ${EBANK_INTERNAL_CLIENT_SECRET:ebank-local-internal-secret-change-me}
