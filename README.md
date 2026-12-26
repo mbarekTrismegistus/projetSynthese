@@ -27,8 +27,39 @@ The business services use in-memory H2 databases and seed Mohammed, Iman, and Ya
 - Node.js 22 and npm
 - An OpenAI API key for chatbot requests
 - Optional Telegram and Discord bot tokens for those clients
+- Docker Compose for the local Kafka, PostgreSQL, and Keycloak services used by the Suite work
 
 Set credentials through environment variables; never commit API keys or bot tokens. Set `OPENAI_API_KEY` in the shell that starts the chatbot. Set `TELEGRAM_BOT_TOKEN` and `DISCORD_BOT_TOKEN` if you want to enable those integrations.
+
+## Local infrastructure for the Suite project
+
+Copy `.env.example` to `.env`, then start the local services from the repository root:
+
+```sh
+cp .env.example .env
+docker compose up -d
+docker compose ps
+```
+
+| Service | Local address | Purpose |
+| --- | --- | --- |
+| Keycloak | `http://localhost:8080` | Imported `ebank` realm and demo identities |
+| PostgreSQL | `localhost:5433` | Separate `keycloak`, `ebank_credit`, and `ebank_notifications` databases |
+| Kafka | `localhost:9092` | Single local KRaft broker; containers can reach it at `kafka:19092` |
+
+The Keycloak admin console uses `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PASSWORD` from `.env`. The imported `ebank` realm contains the following fictitious users:
+
+| Username | Password | Realm role |
+| --- | --- | --- |
+| `mohammed` | `DemoClient123!` | `CLIENT` |
+| `iman` | `DemoClient123!` | `CLIENT` |
+| `conseiller` | `DemoConseiller123!` | `CONSEILLER` |
+
+The Angular OIDC client is `ebank-web` (public, authorization code with PKCE); its redirect origin is `http://localhost:4200`. It is configured to include the `ebank-api` audience in access tokens. The user IDs in the realm file are fixed so the later customer-to-login mapping can use the Keycloak subject rather than a caller-supplied customer ID.
+
+Check the realm import at `http://localhost:8080/realms/ebank/.well-known/openid-configuration`. To check Kafka, run `docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list`. `docker compose down` stops the services and keeps their named volumes. PostgreSQL creates the three databases only when its volume is first initialized; Keycloak imports the realm only if it does not already exist.
+
+This infrastructure is ready for the Suite implementation. The current Angular and Spring services still use their original unauthenticated APIs and in-memory H2 data; the credit and notification services have not been added yet.
 
 ## Start the system
 
