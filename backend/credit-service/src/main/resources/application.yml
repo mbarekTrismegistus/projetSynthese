@@ -1,0 +1,26 @@
+server:
+  port: ${SERVER_PORT:8059}
+spring:
+  application:
+    name: CREDIT-SERVICE
+  cloud:
+    config:
+      enabled: false
+  datasource:
+    url: ${CREDIT_DB_URL:jdbc:postgresql://localhost:5433/ebank_credit}
+    username: ${CREDIT_DB_USERNAME:ebank}
+    password: ${EBANK_DB_PASSWORD:ebank_dev_password}
+  jpa:
+    hibernate:
+      ddl-auto: update
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/ebank}
+eureka:
+  instance:
+    hostname: localhost
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
