@@ -63,7 +63,7 @@ The Angular OIDC client is `ebank-web` (public, authorization code with PKCE); i
 
 Check the realm import at `http://localhost:8080/realms/ebank/.well-known/openid-configuration`. To check Kafka, run `docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list`. `docker compose down` stops the services and keeps their named volumes. PostgreSQL creates the three databases only when its volume is first initialized; Keycloak imports the realm only if it does not already exist.
 
-Credit Service uses the `ebank_credit` database. The existing customer, account, and chatbot services still use their original unauthenticated APIs; their security integration and the Angular credit screens are separate upcoming tasks. The notification service has not been added yet.
+Credit Service uses the `ebank_credit` database. The existing customer, account, and chatbot services still use their original unauthenticated APIs; their server security integration is an upcoming task. The notification service has not been added yet.
 
 ## Start the system
 
@@ -80,7 +80,9 @@ Docker Compose reads `.env` automatically. Maven does not: export the variables 
 
 The Config Server can be started with `cd backend/config-server && mvn spring-boot:run`. It is optional for the default setup because each service currently reads its own `application.yml`; the services are not configured to fetch settings from the Config Server. The server uses the native profile, and `CONFIG_REPO` sets the directory from which it serves configuration files.
 
-Start Angular in another terminal: `cd frontend && npm install && npm start`, then open `http://localhost:4200`.
+Start Angular in another terminal: `cd frontend && npm install && npm start`, then open `http://localhost:4200`. Keycloak must be running for sign in. The browser client uses the `ebank-web` public OIDC client with authorization code and PKCE. Its access token is refreshed before gateway requests.
+
+Use `mohammed` or `iman` to open **My credit**. Enter an amount and duration, review them, then explicitly confirm the submission. The page shows the generated reference and lists only applications owned by that login. Use `conseiller` to open **Dashboard**. Filter by submission date, inspect the counts and average decision time, and accept or reject a pending application with a reason. Refresh the client page to see the resulting status. The customer, account, and chat screens are currently shown only to the counselor in Angular; server protection for those older APIs remains to be added.
 
 ## REST and Swagger checks
 

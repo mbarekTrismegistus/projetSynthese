@@ -37,7 +37,9 @@ import { AuthService } from "./core/auth.service";
         <div class="card card-body mx-auto mt-5 text-center login-card">
           <h1 class="h4">Sign in to eBank</h1>
           <p class="text-secondary">Use your client or counselor account.</p>
-          <button class="btn btn-primary" (click)="auth.login()">Sign in with Keycloak</button>
+          <button class="btn btn-primary" (click)="auth.login()" [disabled]="!!auth.error()">
+            Sign in with Keycloak
+          </button>
         </div>
       }
     </main>`,
