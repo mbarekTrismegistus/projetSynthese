@@ -14,6 +14,24 @@ export interface BankAccount {
   customerId: number;
   customer?: Customer;
 }
+export interface CreditRequest {
+  reference: string;
+  customerSubject: string;
+  amount: number;
+  durationMonths: number;
+  channel: "ANGULAR" | "TELEGRAM";
+  status: "PENDING" | "ACCEPTED" | "REJECTED";
+  submittedAt: string;
+  decidedAt: string | null;
+  decisionReason: string | null;
+}
+
+export interface CreditDashboard {
+  pending: number;
+  accepted: number;
+  rejected: number;
+  averageDecisionDelaySeconds: number | null;
+}
 @Injectable({ providedIn: "root" })
 export class ApiService {
   private readonly http = inject(HttpClient);
@@ -34,5 +52,36 @@ export class ApiService {
   }
   chat(query: string): Observable<string> {
     return this.http.post(`${this.base}/chat`, query, { responseType: "text" });
+  }
+  submitCredit(amount: number, durationMonths: number): Observable<CreditRequest> {
+    return this.http.post<CreditRequest>(`${this.base}/credit-requests`, {
+      amount,
+      durationMonths,
+    });
+  }
+  myCreditRequests(): Observable<CreditRequest[]> {
+    return this.http.get<CreditRequest[]>(`${this.base}/credit-requests/mine`);
+  }
+  creditRequests(from = "", to = ""): Observable<CreditRequest[]> {
+    const params: Record<string, string> = {};
+    if (from) params["from"] = from;
+    if (to) params["to"] = to;
+    return this.http.get<CreditRequest[]>(`${this.base}/credit-requests`, { params });
+  }
+  creditDashboard(from = "", to = ""): Observable<CreditDashboard> {
+    const params: Record<string, string> = {};
+    if (from) params["from"] = from;
+    if (to) params["to"] = to;
+    return this.http.get<CreditDashboard>(`${this.base}/credit-requests/dashboard`, { params });
+  }
+  decideCredit(
+    reference: string,
+    decision: "ACCEPTED" | "REJECTED",
+    reason: string,
+  ): Observable<CreditRequest> {
+    return this.http.post<CreditRequest>(
+      `${this.base}/credit-requests/${encodeURIComponent(reference)}/decision`,
+      { decision, reason },
+    );
   }
 }
