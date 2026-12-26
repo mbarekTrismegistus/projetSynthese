@@ -29,6 +29,7 @@ services:
       KC_HOSTNAME: http://localhost:8080
       KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin_dev_password}
+      EBANK_INTERNAL_CLIENT_SECRET: ${EBANK_INTERNAL_CLIENT_SECRET:-ebank-local-internal-secret-change-me}
     ports:
       - "127.0.0.1:8080:8080"
     volumes:

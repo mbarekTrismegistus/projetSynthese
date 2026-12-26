@@ -18,7 +18,7 @@
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
-      "secret": "ebank-local-internal-secret-change-me",
+      "secret": "${EBANK_INTERNAL_CLIENT_SECRET}",
       "standardFlowEnabled": false,
       "implicitFlowEnabled": false,
       "directAccessGrantsEnabled": false,
