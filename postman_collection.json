@@ -1,31 +1,282 @@
 {
-  "info": { "name": "eBank project", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json" },
+  "info": {
+    "name": "eBank project",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
   "item": [
-    { "name": "Customers", "item": [
-      { "name": "List customers", "request": { "method": "GET", "url": "http://localhost:9999/customers" } },
-      { "name": "Find customer 1", "request": { "method": "GET", "url": "http://localhost:9999/customers/1" } },
-      { "name": "Create customer", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Sara\",\n  \"email\": \"sara@example.com\"\n}" }, "url": "http://localhost:9999/customers" } }
-    ] },
-    { "name": "Bank accounts", "item": [
-      { "name": "List accounts", "request": { "method": "GET", "url": "http://localhost:9999/accounts" } },
-      { "name": "Accounts for customer 1", "request": { "method": "GET", "url": "http://localhost:9999/accounts/customer/1" } },
-      { "name": "Create account", "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"balance\": 4000,\n  \"type\": \"current account\",\n  \"customerId\": 1\n}" }, "url": "http://localhost:9999/accounts" } }
-    ] },
-    { "name": "Chatbot", "request": { "method": "GET", "url": "http://localhost:9999/chat?query=Liste%20des%20clients" } },
-    { "name": "Credit applications", "item": [
-      { "name": "Submit as client", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{CLIENT_TOKEN}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"amount\":2500.00,\"durationMonths\":12}" }, "url": "http://localhost:9999/credit-requests" } },
-      { "name": "My applications", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{CLIENT_TOKEN}}" }], "url": "http://localhost:9999/credit-requests/mine" } },
-      { "name": "Counselor applications", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{CONSEILLER_TOKEN}}" }], "url": "http://localhost:9999/credit-requests" } },
-      { "name": "Counselor decision", "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{CONSEILLER_TOKEN}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\"decision\":\"ACCEPTED\",\"reason\":\"Meets criteria\"}" }, "url": "http://localhost:9999/credit-requests/{{CREDIT_REFERENCE}}/decision" } },
-      { "name": "Counselor dashboard", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{CONSEILLER_TOKEN}}" }], "url": "http://localhost:9999/credit-requests/dashboard" } }
-    ] },
-    { "name": "Notifications", "item": [
-      { "name": "My decision notifications", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{CLIENT_TOKEN}}" }], "url": "http://localhost:9999/notifications/mine" } }
-    ] }
+    {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "List customers",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:9999/customers",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CONSEILLER_TOKEN}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Find customer 1",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:9999/customers/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CONSEILLER_TOKEN}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Create customer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CONSEILLER_TOKEN}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Sara\",\n  \"email\": \"sara@example.com\"\n}"
+            },
+            "url": "http://localhost:9999/customers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bank accounts",
+      "item": [
+        {
+          "name": "List accounts",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:9999/accounts",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CONSEILLER_TOKEN}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Accounts for customer 1",
+          "request": {
+            "method": "GET",
+            "url": "http://localhost:9999/accounts/customer/1",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CONSEILLER_TOKEN}}"
+              }
+            ]
+          }
+        },
+        {
+          "name": "Create account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CONSEILLER_TOKEN}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"balance\": 4000,\n  \"type\": \"current account\",\n  \"customerId\": 1\n}"
+            },
+            "url": "http://localhost:9999/accounts"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chatbot",
+      "request": {
+        "method": "GET",
+        "url": "http://localhost:9999/chat?query=Liste%20des%20clients",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{CONSEILLER_TOKEN}}"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Credit applications",
+      "item": [
+        {
+          "name": "Submit as client",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLIENT_TOKEN}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"amount\":2500.00,\"durationMonths\":12}"
+            },
+            "url": "http://localhost:9999/credit-requests"
+          }
+        },
+        {
+          "name": "My applications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLIENT_TOKEN}}"
+              }
+            ],
+            "url": "http://localhost:9999/credit-requests/mine"
+          }
+        },
+        {
+          "name": "Counselor applications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CONSEILLER_TOKEN}}"
+              }
+            ],
+            "url": "http://localhost:9999/credit-requests"
+          }
+        },
+        {
+          "name": "Counselor decision",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CONSEILLER_TOKEN}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"decision\":\"ACCEPTED\",\"reason\":\"Meets criteria\"}"
+            },
+            "url": "http://localhost:9999/credit-requests/{{CREDIT_REFERENCE}}/decision"
+          }
+        },
+        {
+          "name": "Counselor dashboard",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CONSEILLER_TOKEN}}"
+              }
+            ],
+            "url": "http://localhost:9999/credit-requests/dashboard"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "item": [
+        {
+          "name": "My decision notifications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLIENT_TOKEN}}"
+              }
+            ],
+            "url": "http://localhost:9999/notifications/mine"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Telegram link",
+      "item": [
+        {
+          "name": "My link status",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLIENT_TOKEN}}"
+              }
+            ],
+            "url": "http://localhost:9999/telegram-link"
+          }
+        },
+        {
+          "name": "Create one-time link code",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{CLIENT_TOKEN}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "http://localhost:9999/telegram-link"
+          }
+        }
+      ]
+    }
   ],
   "variable": [
-    { "key": "CLIENT_TOKEN", "value": "" },
-    { "key": "CONSEILLER_TOKEN", "value": "" },
-    { "key": "CREDIT_REFERENCE", "value": "" }
+    {
+      "key": "CLIENT_TOKEN",
+      "value": ""
+    },
+    {
+      "key": "CONSEILLER_TOKEN",
+      "value": ""
+    },
+    {
+      "key": "CREDIT_REFERENCE",
+      "value": ""
+    }
   ]
 }

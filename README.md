@@ -1,140 +1,152 @@
-# eBank Microservices — projet de synthèse
+# E-Bank Suite
 
-Java 21 / Spring Boot 3.5.10 microservices, Spring Cloud, Spring AI 1.1.2, MCP Streamable HTTP and an Angular 21 client.
+Application de banque fictive en microservices : Angular 21, Spring Boot 3.5, Keycloak, PostgreSQL, Kafka et MCP. Un client dépose une demande de crédit depuis Angular ou Telegram; un conseiller la traite et le client reçoit une notification. L'extension choisie est le suivi du statut via Telegram.
 
-## Architecture
+- [Rapport technique PDF](docs/rapport.pdf) · [source du rapport](docs/rapport.md)
+- [Schéma d'architecture](docs/architecture.svg) · [version Mermaid](docs/architecture.md)
+- [Énoncé du travail complémentaire](Projet%20E-Bank%20-%20Suite.pdf)
+- [Captures d'écran](#captures-décran)
 
-```text
-Angular :4200 ──> Gateway :9999 ──> Customer Service :8056
-                         │          EBank Service :8057 ──OpenFeign──> Customer Service
-                         └────────> eBank Chatbot :8058
-                                      ├── MCP Streamable HTTP ──> Customer Service
-                                      └── MCP Streamable HTTP ──> EBank Service
-                                                  │
-                                           OpenAI Chat Model
+Le PDF du rapport peut être régénéré avec `python3 -m pip install markdown` puis `python3 scripts/build-report.py` (Chromium requis).
 
-Gateway :9999 ──> Credit Service :8059 ──> PostgreSQL / ebank_credit
-       │                  │
-       │                  └── outbox ──> Kafka :9092 ──> Notification Service :8060
-       │                                                     │
-       └──────────────> Notification Service ────────────────┴──> PostgreSQL / ebank_notifications
-Credit and Notification services validate Keycloak access tokens and roles.
+## Prérequis
 
-Discovery / Eureka :8761 registers the services. Config Server :8888 is available for
-centralized configuration.
-Telegram and Discord connect directly to the chatbot service, outside the gateway.
-```
+- Docker et Docker Compose
+- JDK 21 et Maven 3.9+
+- Node.js 22 et npm
+- Une clé OpenAI pour l'ancien assistant conversationnel (le crédit Telegram fonctionne sans elle)
+- Un jeton BotFather pour un vrai bot Telegram; sans jeton, le test JVM simule le chat et appelle les vrais outils MCP
 
-Customer Service and EBank Service use in-memory H2 databases, and Customer Service seeds Mohammed, Iman, and Yassine on first startup. A bank account stores a `customerId`; EBank Service fetches customer details synchronously with OpenFeign and returns a fallback customer if Customer Service is unavailable. The same business operations are exposed as MCP tools for the Spring AI agent. Credit Service uses PostgreSQL.
+La configuration par défaut utilise uniquement des identités et mots de passe de démonstration. Ne réutilisez pas ces secrets hors d'un poste de développement.
 
-## Requirements
+## Démarrage local
 
-- Java 21
-- Maven 3.9+
-- Node.js 22 and npm
-- An OpenAI API key for chatbot requests
-- Optional Telegram and Discord bot tokens for those clients
-- Docker Compose for the local Kafka, PostgreSQL, and Keycloak services used by the Suite work
+Depuis la racine du dépôt :
 
-Set credentials through environment variables; never commit API keys or bot tokens. Set `OPENAI_API_KEY` in the shell that starts the chatbot. Set `TELEGRAM_BOT_TOKEN` and `DISCORD_BOT_TOKEN` if you want to enable those integrations.
-
-## Local infrastructure for the Suite project
-
-Copy `.env.example` to `.env`, then start the local services from the repository root:
-
-```sh
+```bash
 cp .env.example .env
+# Renseigner OPENAI_API_KEY et TELEGRAM_BOT_TOKEN dans .env si ces intégrations sont utilisées.
 docker compose up -d
-docker compose ps
+export JAVA_HOME=/chemin/vers/jdk-21
+mvn -f backend/pom.xml package
+bash scripts/start-backend.sh
+cd frontend
+npm install
+npm start
 ```
 
-| Service | Local address | Purpose |
+Ouvrez `http://localhost:4200`. Le script démarre Eureka, Customer Service, EBank Service, Gateway, Credit Service, Notification Service et le chatbot; il attend que chaque API soit prête. Les journaux et PID locaux sont dans `.run/`. Pour arrêter les processus Java :
+
+```bash
+bash scripts/stop-backend.sh
+```
+
+`docker compose down` arrête Keycloak, PostgreSQL et Kafka en conservant leurs volumes. `docker compose down -v` efface toutes les données locales de démonstration. Le Config Server (`backend/config-server`) est facultatif : les services lisent leurs propres fichiers `application.yml`.
+
+| Composant | Adresse locale | Configuration |
 | --- | --- | --- |
-| Keycloak | `http://localhost:8080` | Imported `ebank` realm and demo identities |
-| PostgreSQL | `localhost:5433` | Separate `keycloak`, `ebank_credit`, and `ebank_notifications` databases |
-| Kafka | `localhost:9092` | Single local KRaft broker; containers can reach it at `kafka:19092` |
+| Angular | `http://localhost:4200` | Client Keycloak `ebank-web`, code OIDC + PKCE |
+| Keycloak | `http://localhost:8080` | Royaume `ebank` importé au premier démarrage |
+| Gateway | `http://localhost:9999` | Routes REST explicites |
+| Eureka | `http://localhost:8761` | Découverte des services |
+| PostgreSQL | `localhost:5433` | Bases `keycloak`, `ebank_credit`, `ebank_notifications` |
+| Kafka | `localhost:9092` | Broker KRaft local; port interne `kafka:19092` |
+| Credit Service | `http://localhost:8059` | REST et MCP `/mcp` |
+| Notification Service | `http://localhost:8060` | Consommation Kafka et API client |
 
-The Keycloak admin console uses `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PASSWORD` from `.env`. The imported `ebank` realm contains the following fictitious users:
+Docker Compose charge `.env` lui-même. `scripts/start-backend.sh` charge également `.env` pour les processus Java. Si vous lancez les modules séparément, exportez les variables du fichier dans leurs shells. Le script d'initialisation PostgreSQL et l'import Keycloak ne s'exécutent qu'à la création de volumes neufs.
 
-| Username | Password | Realm role |
+### Comptes fictifs
+
+| Compte | Mot de passe | Rôle |
 | --- | --- | --- |
 | `mohammed` | `DemoClient123!` | `CLIENT` |
 | `iman` | `DemoClient123!` | `CLIENT` |
 | `conseiller` | `DemoConseiller123!` | `CONSEILLER` |
 
-The Angular OIDC client is `ebank-web` (public, authorization code with PKCE); its redirect origin is `http://localhost:4200`. It is configured to include the `ebank-api` audience in access tokens. The user IDs in the realm file are fixed so the later customer-to-login mapping can use the Keycloak subject rather than a caller-supplied customer ID.
+L'administration Keycloak locale utilise `KEYCLOAK_ADMIN_USERNAME` et `KEYCLOAK_ADMIN_PASSWORD` de `.env`. L'authentification des services internes utilise le client confidentiel `ebank-internal`; son secret de démonstration est `EBANK_INTERNAL_CLIENT_SECRET`.
 
-Check the realm import at `http://localhost:8080/realms/ebank/.well-known/openid-configuration`. To check Kafka, run `docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list`. `docker compose down` stops the services and keeps their named volumes. PostgreSQL creates the three databases only when its volume is first initialized; Keycloak imports the realm only if it does not already exist.
+Changez `EBANK_INTERNAL_CLIENT_SECRET` dans `.env` avant le premier import pour générer votre propre identité de service. Les modifications du fichier de royaume n'écrasent pas un royaume déjà enregistré dans PostgreSQL.
 
-Credit Service uses `ebank_credit`; Notification Service uses `ebank_notifications`. The existing customer, account, and chatbot services still use their original unauthenticated APIs; their server security integration is an upcoming task.
+## Parcours client et conseiller
 
-## Start the system
+1. Connectez-vous comme `mohammed`. Dans **My credit**, saisissez un montant positif et une durée de 1 à 360 mois, puis choisissez **Review application** et **Confirm submission**. La référence apparaît dans l'historique.
+2. Dans le même écran, choisissez **Link Telegram**. Envoyez `/link CODE` au bot avant l'expiration du code (dix minutes). Le code fonctionne une fois. Le statut « Linked » apparaît après un rafraîchissement.
+3. Envoyez `/credit` au bot, puis le montant et la durée. Il récapitule la demande; envoyez exactement `CONFIRM` pour déposer. `/cancel` efface un brouillon sans dépôt. `/mine` affiche vos demandes et `/status CR-...` consulte une référence qui vous appartient.
+4. Connectez-vous comme `conseiller`. Dans **Dashboard**, filtrez les dépôts par dates UTC, consultez les deux canaux et décidez avec un motif. Le tableau donne les demandes en attente, acceptées, refusées et le délai moyen entre dépôt et décision.
+5. Reconnectez `mohammed` pour voir le nouveau statut dans **My credit** et la décision dans **Notifications**.
 
-From the repository root, build all Java modules with Java 21 using `mvn -f backend/pom.xml package`. Start Docker Compose before Credit Service. Start each Java module in its own terminal, in this order:
+Le service crédit retrouve l'identité du client depuis le `sub` du JWT pour Angular. Pour Telegram, il la retrouve depuis la liaison vérifiée entre `chatId` et `sub`. Le bot n'enregistre rien avant `CONFIRM`. Chaque confirmation porte un UUID stable : si la réponse du service est perdue, la même confirmation peut être réessayée sans créer une seconde demande.
 
-1. `cd backend/discovery-service && mvn spring-boot:run`
-2. `cd backend/customer-service && mvn spring-boot:run`
-3. `cd backend/ebank-service && mvn spring-boot:run`
-4. `cd backend/gateway && mvn spring-boot:run`
-5. `cd backend/credit-service && mvn spring-boot:run`
-6. `cd backend/notification-service && mvn spring-boot:run`
-7. Set `OPENAI_API_KEY`, then `cd backend/ebank-chatbot && mvn spring-boot:run`
+### APIs et droits
 
-Docker Compose reads `.env` automatically. Maven does not: export the variables from `.env` in each relevant shell if you changed the local database password or service URLs.
+Chaque requête REST requiert un jeton d'accès Keycloak destiné à `ebank-api`. Les mêmes protections s'appliquent à l'accès direct aux ports des services. Le [Postman collection](postman_collection.json) contient les chemins et des variables de jeton; obtenez ces jetons par le flux OIDC code + PKCE.
 
-The Config Server can be started with `cd backend/config-server && mvn spring-boot:run`. It is optional for the default setup because each service currently reads its own `application.yml`; the services are not configured to fetch settings from the Config Server. The server uses the native profile, and `CONFIG_REPO` sets the directory from which it serves configuration files.
-
-Start Angular in another terminal: `cd frontend && npm install && npm start`, then open `http://localhost:4200`. Keycloak must be running for sign in. The browser client uses the `ebank-web` public OIDC client with authorization code and PKCE. Its access token is refreshed before gateway requests.
-
-Use `mohammed` or `iman` to open **My credit**. Enter an amount and duration, review them, then explicitly confirm the submission. The page shows the generated reference and lists only applications owned by that login. Use `conseiller` to open **Dashboard**. Filter by submission date, inspect the counts and average decision time, and accept or reject a pending application with a reason. Refresh the client page to see the resulting status and open **Notifications** to see the decision message. The customer, account, and chat screens are currently shown only to the counselor in Angular; server protection for those older APIs remains to be added.
-
-## REST and Swagger checks
-
-The same paths work directly against the services or through the gateway at port 9999.
-
-| Operation | Request |
-| --- | --- |
-| List customers | `GET http://localhost:9999/customers` |
-| Find customer | `GET http://localhost:9999/customers/1` |
-| Create customer | `POST http://localhost:9999/customers` with `{"name":"Sara","email":"sara@example.com"}` |
-| List accounts | `GET http://localhost:9999/accounts` |
-| Accounts for customer | `GET http://localhost:9999/accounts/customer/1` |
-| Create account | `POST http://localhost:9999/accounts` with `{"balance":4000,"type":"current account","customerId":1}` |
-| Ask chatbot | `GET http://localhost:9999/chat?query=Liste%20des%20clients` or POST plain text to `/chat` |
-
-Swagger UI is available at `http://localhost:8056/swagger-ui.html` and `http://localhost:8057/swagger-ui.html`. Eureka's dashboard is at `http://localhost:8761`.
-
-The MCP endpoints use `/mcp` on ports 8056 and 8057. In Postman, create an MCP request with Streamable HTTP to `http://localhost:8056/mcp` or `http://localhost:8057/mcp` and list/call the advertised tools. The chatbot loads the same tools from these two endpoints at startup.
-
-## Credit Service API
-
-Credit Service is available through the gateway at `http://localhost:9999/credit-requests` or directly on port 8059. Every request needs a Keycloak bearer token with the `ebank-api` audience. The client role is `CLIENT`; the counselor role is `CONSEILLER`. A client's identity comes from the token's `sub` claim, never from a request field.
-
-| Role | Operation | Request |
+| Rôle | Méthode et chemin Gateway | Usage |
 | --- | --- | --- |
-| Client | Submit | `POST /credit-requests` with `{"amount":2500.00,"durationMonths":12}` |
-| Client | My applications | `GET /credit-requests/mine` |
-| Counselor | List applications | `GET /credit-requests?from=2026-12-01&to=2026-12-31` |
-| Counselor | One application | `GET /credit-requests/{reference}` |
-| Counselor | Decide | `POST /credit-requests/{reference}/decision` with `{"decision":"ACCEPTED","reason":"Meets criteria"}`; `REJECTED` is also valid |
-| Counselor | Dashboard | `GET /credit-requests/dashboard?from=2026-12-01&to=2026-12-31` |
+| `CLIENT` | `POST /credit-requests` | `{"amount":2500.00,"durationMonths":12}` |
+| `CLIENT` | `GET /credit-requests/mine` | Ses demandes uniquement |
+| `CLIENT` | `GET /telegram-link`, `POST /telegram-link` | Statut et code de liaison |
+| `CLIENT` | `GET /notifications/mine` | Ses décisions uniquement |
+| `CONSEILLER` | `GET /credit-requests?from=YYYY-MM-DD&to=YYYY-MM-DD` | Toutes les demandes de la période |
+| `CONSEILLER` | `GET /credit-requests/{reference}` | Détail d'une demande |
+| `CONSEILLER` | `GET /credit-requests/dashboard` | Indicateurs; mêmes filtres de dates |
+| `CONSEILLER` | `POST /credit-requests/{reference}/decision` | `{"decision":"ACCEPTED","reason":"Motif"}` ou `REJECTED` |
+| `CONSEILLER` | `/customers`, `/accounts`, `/chat` | Anciennes fonctions, désormais protégées |
+| `ebank-internal` | `/mcp` sur les services | Outils réservés aux appels de service |
 
-The optional `from` and `to` filters are inclusive UTC dates based on submission time. The dashboard returns pending, accepted, and rejected counts plus `averageDecisionDelaySeconds` for decided applications; that value is `null` when none have been decided. A second decision returns HTTP 409. The [Postman collection](postman_collection.json) includes these requests; set its `CLIENT_TOKEN`, `CONSEILLER_TOKEN`, and `CREDIT_REFERENCE` variables after obtaining tokens through Keycloak's authorization code flow with PKCE.
+Une seconde décision retourne HTTP 409. Le service de crédit crée une référence `CR-<uuid>` et le statut `PENDING` à chaque nouveau dépôt. Les deux canaux alimentent le même tableau de bord.
 
-## Kafka events and notifications
+## Kafka et reprise
 
-Credit Service writes a `SUBMITTED` or `DECIDED` event to its outbox in the same database transaction as the application. Its publisher sends pending events to the `credit.events` topic after commit, with the credit reference as Kafka key. Each event has a UUID `eventId`. If Kafka is unavailable, the outbox entry stays pending and the publisher retries. Notification Service consumes decision events into its own PostgreSQL database, using `eventId` as the primary key to prevent duplicates. Clients can read only their own notifications at `GET /notifications/mine`; the Angular **Notifications** page uses that API.
+Credit Service écrit `SUBMITTED` ou `DECIDED` dans l'outbox de la même transaction que la demande. Un éditeur publie ensuite dans `credit.events`, avec la **référence comme clé Kafka** et un UUID `eventId` par événement. Notification Service consomme les décisions dans sa propre base PostgreSQL et déduplique par `eventId`.
 
-To demonstrate recovery, stop Notification Service before a counselor makes a decision. Start it again and refresh the client's Notifications page. To replay the same event, run `bash scripts/replay-credit-decision.sh CR-<uuid>` from the repository root, using the decided application's full reference. Refresh Notifications and confirm its count stays the same. The script reads the stored event and republishes it with the same key and `eventId`.
+```bash
+docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list
+# Après une décision :
+bash scripts/replay-credit-decision.sh CR-<uuid>
+```
 
-## Telegram and Discord
+Pour tester la reprise, arrêtez Notification Service avant la décision, redémarrez-le ensuite et consultez **Notifications**. Rejouez le même événement avec le script; le nombre de notifications doit rester inchangé. Le [rapport](docs/rapport.md) donne les références, l'identifiant d'événement et les résultats observés dans la démonstration locale.
 
-Create a Telegram bot with BotFather and set `TELEGRAM_BOT_TOKEN` before starting the chatbot. It polls Telegram for text messages and sends each question to the same `EBankAgent` used by the web controller. The Telegram library's current Spring Boot long-polling integration follows its [official Spring Boot example](https://rubenlagus.github.io/TelegramBotsDocumentation/lesson-9.html).
+## Vérification
 
-Create a Discord application and bot, invite it to a server with application-command permission, and set `DISCORD_BOT_TOKEN` before starting the chatbot. The bot registers `/ask query:<question>` and sends the question to the same agent. Its listener uses JDA's slash-command interaction model.
+```bash
+export JAVA_HOME=/chemin/vers/jdk-21
+mvn -f backend/pom.xml test
+mvn -f backend/pom.xml package
+cd frontend && npm run build
+```
 
-Tokens are optional; the chatbot starts without either bot. Discord slash commands may take a short time to appear after their initial registration.
+Les tests Java vérifient les autorisations, la propriété des demandes, le motif et l'unicité des décisions, l'outbox, la liaison Telegram, les reprises idempotentes, l'annulation avant confirmation et la déduplication des notifications. L'exécution contre le stack Docker a aussi vérifié les refus HTTP 401/403, les deux canaux, la décision, le redémarrage du consommateur et le rejeu Kafka.
 
-## Data storage
+Le test d'intégration Telegram est facultatif pour `mvn test`, afin de garder les tests ordinaires indépendants de Docker. Avec la stack démarrée, créez un code dans Angular, choisissez un `chatId` de démonstration positif encore non lié, puis exécutez :
 
-Customer Service and EBank Service use in-memory H2 databases. Their data resets when the corresponding service restarts. Credit Service stores applications, final decisions, and pending events in PostgreSQL. Notification Service stores client notifications in its own PostgreSQL database. The chatbot requires a valid OpenAI API key for model requests; the credit and notification REST APIs do not.
+```bash
+EBANK_LIVE_TEST=true \
+EBANK_E2E_CHAT_ID=123456789 \
+EBANK_E2E_LINK_CODE=<code-à-usage-unique> \
+mvn -f backend/pom.xml -pl ebank-chatbot -Dtest=TelegramLiveIntegrationTest test
+```
+
+Ce test utilise la vraie conversation Java et le vrai client MCP, puis vérifie le dépôt confirmé, `/status`, `/mine` et l'absence de dépôt après `/cancel`. Le `chatId` est simulé; la connexion au réseau Telegram nécessite `TELEGRAM_BOT_TOKEN`. Ne réutilisez pas le code après le test.
+
+L'ancien assistant IA de l'écran **AI Assistant** requiert `OPENAI_API_KEY`. Si Discord est activé, configurez `DISCORD_BOT_TOKEN` et `DISCORD_ALLOWED_USER_IDS` (liste d'identifiants Discord séparés par des virgules); sans liste, les commandes `/ask` sont refusées. Les anciennes bases Customer Service et EBank Service restent H2 en mémoire; leurs données sont réinitialisées au redémarrage.
+
+## Captures d'écran
+
+Captures Chromium de la démonstration locale avec des données fictives, le 26 décembre 2026 :
+Le code à usage unique de la capture 02 a été masqué.
+
+| Étape | Capture |
+| --- | --- |
+| Connexion Keycloak | [01-keycloak-login.png](docs/screenshots/01-keycloak-login.png) |
+| Liaison Telegram dans Angular | [02-client-telegram-link.png](docs/screenshots/02-client-telegram-link.png) |
+| Récapitulatif et confirmation Angular | [03-angular-confirmation.png](docs/screenshots/03-angular-confirmation.png) |
+| Historique client avec les deux canaux | [04-client-two-channels.png](docs/screenshots/04-client-two-channels.png) |
+| Tableau de bord avant décision | [05-counselor-before-decision.png](docs/screenshots/05-counselor-before-decision.png) |
+| Tableau de bord après décision | [06-counselor-after-decision.png](docs/screenshots/06-counselor-after-decision.png) |
+| Statut accepté côté client | [07-client-decision-status.png](docs/screenshots/07-client-decision-status.png) |
+| Notification après redémarrage | [08-notification-after-restart.png](docs/screenshots/08-notification-after-restart.png) |
+
+Les captures couvrent l'interface Web; le parcours Telegram simulé est documenté dans le rapport et le test d'intégration. Aucun jeton Telegram réel n'a été fourni pour une capture du réseau Telegram.
