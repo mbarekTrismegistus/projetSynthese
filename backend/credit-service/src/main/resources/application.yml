@@ -11,6 +11,7 @@ spring:
     username: ${CREDIT_DB_USERNAME:ebank}
     password: ${EBANK_DB_PASSWORD:ebank_dev_password}
   jpa:
+    open-in-view: false
     hibernate:
       ddl-auto: update
   security:
