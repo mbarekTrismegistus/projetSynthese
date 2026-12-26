@@ -1,0 +1,37 @@
+server:
+  port: ${SERVER_PORT:8060}
+spring:
+  application:
+    name: NOTIFICATION-SERVICE
+  cloud:
+    config:
+      enabled: false
+  datasource:
+    url: ${NOTIFICATION_DB_URL:jdbc:postgresql://localhost:5433/ebank_notifications}
+    username: ${NOTIFICATION_DB_USERNAME:ebank}
+    password: ${EBANK_DB_PASSWORD:ebank_dev_password}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/ebank}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: ebank-notifications
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+credit:
+  events:
+    topic: credit.events
+eureka:
+  instance:
+    hostname: localhost
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}
