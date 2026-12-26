@@ -14,6 +14,10 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import ma.enset.credit.events.CreditEvent;
+import ma.enset.credit.events.OutboxEvent;
+import ma.enset.credit.events.OutboxEventRepository;
 
 import jakarta.persistence.criteria.Predicate;
 
@@ -22,17 +26,24 @@ public class CreditRequestService {
 
     private final CreditRequestRepository repository;
     private final Clock clock;
+    private final OutboxEventRepository outbox;
+    private final ObjectMapper mapper;
 
-    public CreditRequestService(CreditRequestRepository repository, Clock clock) {
+    public CreditRequestService(CreditRequestRepository repository, Clock clock, OutboxEventRepository outbox,
+            ObjectMapper mapper) {
         this.repository = repository;
         this.clock = clock;
+        this.outbox = outbox;
+        this.mapper = mapper;
     }
 
     @Transactional
     public CreditRequest submit(String customerSubject, BigDecimal amount, int durationMonths,
             SubmissionChannel channel) {
         CreditRequest request = CreditRequest.submit(customerSubject, amount, durationMonths, channel, clock.instant());
-        return repository.saveAndFlush(request);
+        repository.saveAndFlush(request);
+        outbox.save(OutboxEvent.from(request, CreditEvent.EventType.SUBMITTED, clock.instant(), mapper));
+        return request;
     }
 
     @Transactional(readOnly = true)
@@ -83,7 +94,9 @@ public class CreditRequestService {
     public CreditRequest decide(String reference, CreditStatus decision, String reason) {
         CreditRequest request = get(reference);
         request.decide(decision, reason, clock.instant());
-        return repository.saveAndFlush(request);
+        repository.saveAndFlush(request);
+        outbox.save(OutboxEvent.from(request, CreditEvent.EventType.DECIDED, clock.instant(), mapper));
+        return request;
     }
 
     public record Dashboard(long pending, long accepted, long rejected, Long averageDecisionDelaySeconds) {

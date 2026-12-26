@@ -12,6 +12,7 @@ import java.time.ZoneOffset;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import ma.enset.credit.domain.CreditRequestRepository;
+import ma.enset.credit.events.OutboxEventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,7 +30,9 @@ import org.springframework.test.web.servlet.MockMvc;
         "spring.datasource.password=",
         "spring.jpa.hibernate.ddl-auto=create-drop",
         "eureka.client.enabled=false",
-        "spring.cloud.discovery.enabled=false"
+        "spring.cloud.discovery.enabled=false",
+        "spring.kafka.admin.auto-create=false",
+        "credit.outbox.publisher.enabled=false"
 })
 @AutoConfigureMockMvc
 class CreditRequestApiTest {
@@ -37,10 +40,12 @@ class CreditRequestApiTest {
     @Autowired MockMvc mvc;
     @Autowired ObjectMapper json;
     @Autowired CreditRequestRepository repository;
+    @Autowired OutboxEventRepository outbox;
 
     @BeforeEach
     void cleanDatabase() {
         repository.deleteAll();
+        outbox.deleteAll();
     }
 
     @Test
@@ -72,6 +77,7 @@ class CreditRequestApiTest {
         mvc.perform(get("/credit-requests").with(counselor()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].reference").value(reference));
+        org.junit.jupiter.api.Assertions.assertEquals(1, outbox.count());
     }
 
     @Test
@@ -99,6 +105,9 @@ class CreditRequestApiTest {
                 .andExpect(jsonPath("$.accepted").value(1))
                 .andExpect(jsonPath("$.rejected").value(1))
                 .andExpect(jsonPath("$.averageDecisionDelaySeconds").isNumber());
+        org.junit.jupiter.api.Assertions.assertEquals(4, outbox.count());
+        org.junit.jupiter.api.Assertions.assertEquals(4,
+                outbox.findAll().stream().map(event -> event.getEventId()).distinct().count());
         String tomorrow = LocalDate.now(ZoneOffset.UTC).plusDays(1).toString();
         mvc.perform(get("/credit-requests/dashboard").with(counselor()).param("from", tomorrow))
                 .andExpect(status().isOk())
