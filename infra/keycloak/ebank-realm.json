@@ -1,0 +1,91 @@
+{
+  "realm": "ebank",
+  "displayName": "eBank local demo",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "roles": {
+    "realm": [
+      { "name": "CLIENT", "description": "May use the client credit application space" },
+      { "name": "CONSEILLER", "description": "May review and decide credit applications" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "ebank-api",
+      "name": "eBank API audience",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false
+    },
+    {
+      "clientId": "ebank-web",
+      "name": "eBank Angular application",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "redirectUris": ["http://localhost:4200/*"],
+      "webOrigins": ["http://localhost:4200"],
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": ["profile", "email", "roles", "web-origins"],
+      "protocolMappers": [
+        {
+          "name": "ebank-api audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "ebank-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "b1c7d0a8-7ae1-4ad5-9082-3a9dfdaed101",
+      "username": "mohammed",
+      "firstName": "Mohammed",
+      "lastName": "Demo",
+      "email": "mohammed@example.test",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": ["CLIENT"],
+      "credentials": [{ "type": "password", "value": "DemoClient123!", "temporary": false }]
+    },
+    {
+      "id": "c804d525-0e29-4bbb-8920-90967e60364a",
+      "username": "iman",
+      "firstName": "Iman",
+      "lastName": "Demo",
+      "email": "iman@example.test",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": ["CLIENT"],
+      "credentials": [{ "type": "password", "value": "DemoClient123!", "temporary": false }]
+    },
+    {
+      "id": "abea4bd2-b1f6-49fc-a702-dea9409a3e76",
+      "username": "conseiller",
+      "firstName": "Conseiller",
+      "lastName": "Demo",
+      "email": "conseiller@example.test",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": ["CONSEILLER"],
+      "credentials": [{ "type": "password", "value": "DemoConseiller123!", "temporary": false }]
+    }
+  ]
+}
