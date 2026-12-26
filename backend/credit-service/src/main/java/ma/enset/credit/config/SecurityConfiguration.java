@@ -38,6 +38,9 @@ public class SecurityConfiguration {
                 .authorizeHttpRequests(auth -> auth
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/telegram-link").hasRole("CLIENT")
+                        .requestMatchers(HttpMethod.POST, "/telegram-link").hasRole("CLIENT")
+                        .requestMatchers("/mcp", "/mcp/**").hasRole("INTERNAL")
                         .requestMatchers(HttpMethod.GET, "/credit-requests/mine").hasRole("CLIENT")
                         .requestMatchers(HttpMethod.POST, "/credit-requests").hasRole("CLIENT")
                         .requestMatchers(HttpMethod.GET, "/credit-requests/dashboard").hasRole("CONSEILLER")
@@ -67,6 +70,9 @@ public class SecurityConfiguration {
                 roles.stream().filter(String.class::isInstance).map(String.class::cast)
                         .map(role -> new SimpleGrantedAuthority("ROLE_" + role))
                         .forEach(authorities::add);
+            }
+            if ("ebank-internal".equals(jwt.getClaimAsString("azp"))) {
+                authorities.add(new SimpleGrantedAuthority("ROLE_INTERNAL"));
             }
             return new JwtAuthenticationToken(jwt, authorities, jwt.getSubject());
         };

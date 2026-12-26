@@ -25,6 +25,12 @@ spring:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       acks: all
+  ai:
+    mcp:
+      server:
+        name: credit-service
+        version: 1.0.0
+        protocol: STREAMABLE
 credit:
   events:
     topic: credit.events

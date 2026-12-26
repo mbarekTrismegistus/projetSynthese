@@ -42,6 +42,9 @@ public class CreditRequest {
 
     private Instant decidedAt;
 
+    @Column(unique = true, length = 36)
+    private String telegramRequestId;
+
     @Version
     private Long version;
 
@@ -94,4 +97,6 @@ public class CreditRequest {
     public SubmissionChannel getChannel() { return channel; }
     public String getDecisionReason() { return decisionReason; }
     public Instant getDecidedAt() { return decidedAt; }
+    public String getTelegramRequestId() { return telegramRequestId; }
+    public void setTelegramRequestId(String telegramRequestId) { this.telegramRequestId = telegramRequestId; }
 }

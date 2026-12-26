@@ -46,6 +46,27 @@ public class CreditRequestService {
         return request;
     }
 
+    @Transactional
+    public CreditRequest submitTelegram(String customerSubject, BigDecimal amount, int durationMonths, String requestId) {
+        if (requestId == null || !requestId.matches("[0-9a-fA-F-]{36}")) {
+            throw new IllegalArgumentException("A valid Telegram request ID is required");
+        }
+        var existing = repository.findByTelegramRequestId(requestId);
+        if (existing.isPresent()) {
+            CreditRequest request = existing.get();
+            if (!request.getCustomerSubject().equals(customerSubject)
+                    || request.getAmount().compareTo(amount) != 0 || request.getDurationMonths() != durationMonths) {
+                throw new IllegalStateException("Telegram request ID already used");
+            }
+            return request;
+        }
+        CreditRequest request = CreditRequest.submit(customerSubject, amount, durationMonths, SubmissionChannel.TELEGRAM, clock.instant());
+        request.setTelegramRequestId(requestId);
+        repository.saveAndFlush(request);
+        outbox.save(OutboxEvent.from(request, CreditEvent.EventType.SUBMITTED, clock.instant(), mapper));
+        return request;
+    }
+
     @Transactional(readOnly = true)
     public List<CreditRequest> mine(String customerSubject) {
         return repository.findByCustomerSubjectOrderBySubmittedAtDesc(customerSubject);
