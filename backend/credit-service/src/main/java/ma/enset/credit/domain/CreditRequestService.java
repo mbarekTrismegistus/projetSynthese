@@ -1,0 +1,91 @@
+package ma.enset.credit.domain;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.NoSuchElementException;
+
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import jakarta.persistence.criteria.Predicate;
+
+@Service
+public class CreditRequestService {
+
+    private final CreditRequestRepository repository;
+    private final Clock clock;
+
+    public CreditRequestService(CreditRequestRepository repository, Clock clock) {
+        this.repository = repository;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public CreditRequest submit(String customerSubject, BigDecimal amount, int durationMonths,
+            SubmissionChannel channel) {
+        CreditRequest request = CreditRequest.submit(customerSubject, amount, durationMonths, channel, clock.instant());
+        return repository.saveAndFlush(request);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CreditRequest> mine(String customerSubject) {
+        return repository.findByCustomerSubjectOrderBySubmittedAtDesc(customerSubject);
+    }
+
+    @Transactional(readOnly = true)
+    public CreditRequest get(String reference) {
+        return repository.findById(reference)
+                .orElseThrow(() -> new NoSuchElementException("Credit request not found: " + reference));
+    }
+
+    @Transactional(readOnly = true)
+    public List<CreditRequest> list(LocalDate from, LocalDate to) {
+        if (from != null && to != null && from.isAfter(to)) {
+            throw new IllegalArgumentException("from must be on or before to");
+        }
+        Instant start = from == null ? null : from.atStartOfDay().toInstant(ZoneOffset.UTC);
+        Instant end = to == null ? null : to.plusDays(1).atStartOfDay().toInstant(ZoneOffset.UTC);
+        Specification<CreditRequest> filter = (root, query, builder) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (start != null) {
+                predicates.add(builder.greaterThanOrEqualTo(root.get("submittedAt"), start));
+            }
+            if (end != null) {
+                predicates.add(builder.lessThan(root.get("submittedAt"), end));
+            }
+            return builder.and(predicates.toArray(Predicate[]::new));
+        };
+        return repository.findAll(filter, Sort.by(Sort.Direction.DESC, "submittedAt"));
+    }
+
+    @Transactional(readOnly = true)
+    public Dashboard dashboard(LocalDate from, LocalDate to) {
+        List<CreditRequest> requests = list(from, to);
+        long pending = requests.stream().filter(request -> request.getStatus() == CreditStatus.PENDING).count();
+        long accepted = requests.stream().filter(request -> request.getStatus() == CreditStatus.ACCEPTED).count();
+        long rejected = requests.stream().filter(request -> request.getStatus() == CreditStatus.REJECTED).count();
+        long decisionSeconds = requests.stream().filter(request -> request.getDecidedAt() != null)
+                .mapToLong(request -> Duration.between(request.getSubmittedAt(), request.getDecidedAt()).toSeconds())
+                .sum();
+        long treated = accepted + rejected;
+        return new Dashboard(pending, accepted, rejected, treated == 0 ? null : decisionSeconds / treated);
+    }
+
+    @Transactional
+    public CreditRequest decide(String reference, CreditStatus decision, String reason) {
+        CreditRequest request = get(reference);
+        request.decide(decision, reason, clock.instant());
+        return repository.saveAndFlush(request);
+    }
+
+    public record Dashboard(long pending, long accepted, long rejected, Long averageDecisionDelaySeconds) {
+    }
+}
