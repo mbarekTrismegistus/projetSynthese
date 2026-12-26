@@ -9,5 +9,9 @@ spring.ai.mcp.client.type: SYNC
 spring.ai.mcp.client.request-timeout: 30s
 spring.ai.mcp.client.streamable-http.connections.customer.url: ${CUSTOMER_MCP_URL:http://localhost:8056}
 spring.ai.mcp.client.streamable-http.connections.ebank.url: ${EBANK_MCP_URL:http://localhost:8057}
+spring.ai.mcp.client.streamable-http.connections.credit.url: ${CREDIT_MCP_URL:http://localhost:8059}
+spring.security.oauth2.resourceserver.jwt.issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/ebank}
+ebank.internal.client-id: ${EBANK_INTERNAL_CLIENT_ID:ebank-internal}
+ebank.internal.client-secret: ${EBANK_INTERNAL_CLIENT_SECRET:ebank-local-internal-secret-change-me}
 eureka.instance.hostname: localhost
 eureka.client.service-url.defaultZone: ${EUREKA_URL:http://localhost:8761/eureka}

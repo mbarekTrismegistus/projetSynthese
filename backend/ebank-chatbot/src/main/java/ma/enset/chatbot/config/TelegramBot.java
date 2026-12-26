@@ -15,7 +15,7 @@ import org.telegram.telegrambots.meta.api.objects.Update;
 import org.telegram.telegrambots.meta.exceptions.TelegramApiException;
 import org.telegram.telegrambots.meta.generics.TelegramClient;
 
-import ma.enset.chatbot.agent.EBankAgent;
+import ma.enset.chatbot.credit.TelegramCreditConversation;
 
 @Component
 @ConditionalOnExpression("'${TELEGRAM_BOT_TOKEN:}' != ''")
@@ -24,12 +24,12 @@ public class TelegramBot implements SpringLongPollingBot, LongPollingSingleThrea
     private static final Logger LOG = Logger.getLogger(TelegramBot.class.getName());
     private final String token;
     private final TelegramClient telegram;
-    private final EBankAgent agent;
+    private final TelegramCreditConversation conversation;
 
-    public TelegramBot(@Value("${TELEGRAM_BOT_TOKEN}") String token, EBankAgent agent) {
+    public TelegramBot(@Value("${TELEGRAM_BOT_TOKEN}") String token, TelegramCreditConversation conversation) {
         this.token = token;
         this.telegram = new OkHttpTelegramClient(token);
-        this.agent = agent;
+        this.conversation = conversation;
     }
 
     @Override
@@ -47,7 +47,13 @@ public class TelegramBot implements SpringLongPollingBot, LongPollingSingleThrea
         if (update.hasMessage() && update.getMessage().hasText()) {
             long chatId = update.getMessage().getChatId();
             try {
-                String answer = agent.chat(update.getMessage().getText());
+                String answer;
+                try {
+                    answer = conversation.handle(chatId, update.getMessage().getText());
+                } catch (RuntimeException error) {
+                    LOG.log(Level.WARNING, "Telegram credit request could not be handled", error);
+                    answer = "Could not complete that request. Check your link or try again. A draft is never submitted until CONFIRM.";
+                }
                 telegram.execute(SendMessage.builder().chatId(chatId).text(answer).build());
             } catch (TelegramApiException | RuntimeException error) {
                 LOG.log(Level.WARNING, "Telegram message could not be handled", error);
