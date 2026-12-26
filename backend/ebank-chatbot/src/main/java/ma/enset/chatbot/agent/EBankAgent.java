@@ -5,8 +5,10 @@ import org.springframework.ai.tool.ToolCallbackProvider;
 import java.util.Arrays;
 import java.util.Set;
 import org.springframework.stereotype.Service;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 @Service
+@ConditionalOnProperty(name = "spring.ai.model.chat", havingValue = "openai", matchIfMissing = true)
 public class EBankAgent {
 
     private final ChatClient chatClient;
