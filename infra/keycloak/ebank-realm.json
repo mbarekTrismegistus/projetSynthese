@@ -62,7 +62,7 @@
       "attributes": {
         "pkce.code.challenge.method": "S256"
       },
-      "defaultClientScopes": ["profile", "email", "roles", "web-origins"],
+      "defaultClientScopes": ["basic", "profile", "email", "roles", "web-origins"],
       "protocolMappers": [
         {
           "name": "ebank-api audience",
