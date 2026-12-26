@@ -23,7 +23,8 @@ public class McpCreditGateway {
     }
 
     public String link(long chatId, String code) {
-        return call("linkTelegram", Map.of("chatId", chatId, "code", code));
+        JsonNode result = parse(call("linkTelegram", Map.of("chatId", chatId, "code", code)));
+        return result.isTextual() ? result.asText() : result.toString();
     }
 
     public JsonNode submit(long chatId, BigDecimal amount, int months, String requestId) {

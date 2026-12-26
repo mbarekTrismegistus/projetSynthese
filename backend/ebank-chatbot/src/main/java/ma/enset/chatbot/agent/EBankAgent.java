@@ -12,9 +12,12 @@ public class EBankAgent {
     private final ChatClient chatClient;
 
     public EBankAgent(ChatClient.Builder builder, ToolCallbackProvider mcpTools) {
-        Set<String> creditTools = Set.of("linkTelegram", "submitTelegramCredit", "telegramCreditStatus", "telegramMyCredits");
+        Set<String> counselorTools = Set.of("getAllCustomers", "findCustomerById", "saveCustomer",
+                "getAllBankAccounts", "getBankAccountById", "getAccountsByCustomerId", "saveBankAccount");
         var safeTools = Arrays.stream(mcpTools.getToolCallbacks())
-                .filter(tool -> !creditTools.contains(tool.getToolDefinition().name())).toArray(org.springframework.ai.tool.ToolCallback[]::new);
+                .filter(tool -> counselorTools.stream().anyMatch(name -> tool.getToolDefinition().name().equals(name)
+                        || tool.getToolDefinition().name().endsWith("_" + name)))
+                .toArray(org.springframework.ai.tool.ToolCallback[]::new);
         this.chatClient = builder.defaultSystem("You are the eBank assistant. Use customer and bank account tools to answer accurately. Ask for missing identifiers and never invent account data.")
                 .defaultToolCallbacks(safeTools).build();
     }

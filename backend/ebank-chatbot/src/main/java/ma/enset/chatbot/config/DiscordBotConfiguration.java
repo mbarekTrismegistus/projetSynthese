@@ -1,6 +1,9 @@
 package ma.enset.chatbot.config;
 
 import java.util.Collections;
+import java.util.Arrays;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
@@ -18,9 +21,13 @@ import net.dv8tion.jda.api.interactions.commands.build.Commands;
 public class DiscordBotConfiguration {
 
     @Bean(destroyMethod = "shutdownNow")
-    JDA discordBot(@Value("${DISCORD_BOT_TOKEN}") String token, EBankAgent agent) throws InterruptedException {
+    JDA discordBot(@Value("${DISCORD_BOT_TOKEN}") String token,
+            @Value("${DISCORD_ALLOWED_USER_IDS:}") String allowedUserIds, EBankAgent agent) throws InterruptedException {
+        Set<String> allowed = Arrays.stream(allowedUserIds.split(",")).map(String::trim)
+                .filter(value -> value.matches("[0-9]+"))
+                .collect(Collectors.toUnmodifiableSet());
         JDA jda = JDABuilder.createLight(token, Collections.emptyList())
-                .addEventListeners(new DiscordAskListener(agent)).build();
+                .addEventListeners(new DiscordAskListener(agent, allowed)).build();
         jda.awaitReady();
         jda.updateCommands().addCommands(Commands.slash("ask", "Ask the eBank assistant")
                 .addOption(OptionType.STRING, "query", "Your question about customers and accounts", true)).queue();
