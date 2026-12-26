@@ -2,11 +2,39 @@
 
 E-Bank Suite complète une application bancaire en microservices avec un parcours de demande de crédit. Un client dépose sa demande depuis Angular ou le chatbot Telegram. Le conseiller prend une décision motivée; le client retrouve le statut et la notification dans son espace. L'extension retenue permet aussi de consulter le suivi de ses demandes depuis le chatbot.
 
-Le projet réunit Angular, Spring Boot, Spring Cloud Gateway et Eureka, Keycloak, MCP, PostgreSQL et Kafka. Le [rapport technique](docs/rapport.pdf) détaille l'implémentation et les vérifications; le [guide d'exécution](docs/guide-execution.md) regroupe les commandes et la configuration locale.
+Le projet réunit Angular, Spring Boot, Spring Cloud Gateway et Eureka, Keycloak, MCP, PostgreSQL et Kafka. Les deux parcours partagent le même service de crédit, les mêmes règles métier et le même tableau de bord conseiller.
+
+## Fonctionnalités
+
+- Dépôt de crédit confirmé depuis Angular ou Telegram, avec historique commun par client.
+- Liaison du chat Telegram à une identité Keycloak vérifiée et suivi des demandes par MCP.
+- Décision motivée du conseiller et tableau de bord filtrable par période.
+- Événements de crédit publiés par outbox dans Kafka et notifications sans doublon.
+- Droits appliqués côté serveur aux API REST et MCP.
 
 ## Architecture des deux parcours
 
-![Architecture de la suite E-Bank : Angular et Telegram rejoignent le même service de crédit, avec Keycloak, Kafka et les notifications.](docs/architecture.svg)
+```mermaid
+flowchart LR
+    KC[Keycloak<br/>OIDC et rôles] -->|connexion| UI[Angular<br/>client et conseiller]
+    UI -->|JWT| GW[API Gateway]
+    GW -->|REST| CREDIT[Credit Service]
+    TG[Telegram] --> BOT[Chatbot]
+    BOT -->|MCP et JWT interne| CREDIT
+    CREDIT -->|demandes, liaisons et outbox| DB[(PostgreSQL crédit)]
+    CREDIT -->|SUBMITTED et DECIDED<br/>clé = référence| KAFKA[(Kafka credit.events)]
+    KAFKA --> NOTIF[Notification Service]
+    NOTIF --> NDB[(PostgreSQL notifications)]
+    GW -->|consultation| NOTIF
+    GW --> CUSTOMER[Customer Service]
+    GW --> ACCOUNT[EBank Service]
+    ACCOUNT -->|OpenFeign| CUSTOMER
+    BOT -.->|MCP| CUSTOMER
+    BOT -.->|MCP| ACCOUNT
+    EUREKA[Eureka] -.-> GW
+    EUREKA -.-> CREDIT
+    EUREKA -.-> NOTIF
+```
 
 *Angular utilise les API REST via la Gateway. Le chatbot appelle les outils de crédit par MCP. Keycloak fournit l'identité et les rôles; le service crédit conserve les demandes et publie les événements qui alimentent les notifications.*
 
@@ -62,4 +90,4 @@ Le projet réunit Angular, Spring Boot, Spring Cloud Gateway et Eureka, Keycloak
 
 Les tests Java couvrent les droits, la propriété des demandes, la liaison Telegram, la confirmation explicite, l'idempotence des reprises, la publication outbox et la déduplication des notifications. La démonstration locale a confirmé les deux canaux pour `mohammed`, la décision du conseiller et la reprise Kafka. Le client fictif `iman` ne peut pas consulter la demande de `mohammed` : l'API répond HTTP 403; un client ne peut pas non plus accéder au tableau de bord ou décider.
 
-Le [rapport PDF](docs/rapport.pdf), sa [source Markdown](docs/rapport.md), le [schéma Mermaid](docs/architecture.md), l'[énoncé Suite](Projet%20E-Bank%20-%20Suite.pdf) et le [guide d'exécution](docs/guide-execution.md) accompagnent le code.
+La configuration locale, les comptes fictifs et les scénarios de test sont documentés dans le [guide d'exécution](docs/guide-execution.md).

@@ -86,10 +86,3 @@ EBANK_E2E_CHAT_ID=123456789 \
 EBANK_E2E_LINK_CODE=<code-à-usage-unique> \
 mvn -f backend/pom.xml -pl ebank-chatbot -Dtest=TelegramLiveIntegrationTest test
 ```
-
-Le rapport peut être reconstruit depuis `docs/rapport.md` avec Chromium et le module Python `markdown` :
-
-```bash
-python3 -m pip install markdown
-python3 scripts/build-report.py
-```
