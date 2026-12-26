@@ -13,12 +13,16 @@ Angular :4200 ──> Gateway :9999 ──> Customer Service :8056
                                                   │
                                            OpenAI Chat Model
 
+Gateway :9999 ──> Credit Service :8059 ──> PostgreSQL / ebank_credit
+                       │
+                       └── validates Keycloak access tokens and roles
+
 Discovery / Eureka :8761 registers the services. Config Server :8888 is available for
 centralized configuration.
 Telegram and Discord connect directly to the chatbot service, outside the gateway.
 ```
 
-The business services use in-memory H2 databases and seed Mohammed, Iman, and Yassine on first startup. A bank account stores a `customerId`; EBank Service fetches customer details synchronously with OpenFeign and returns a fallback customer if Customer Service is unavailable. The same business operations are exposed as MCP tools for the Spring AI agent.
+Customer Service and EBank Service use in-memory H2 databases, and Customer Service seeds Mohammed, Iman, and Yassine on first startup. A bank account stores a `customerId`; EBank Service fetches customer details synchronously with OpenFeign and returns a fallback customer if Customer Service is unavailable. The same business operations are exposed as MCP tools for the Spring AI agent. Credit Service uses PostgreSQL.
 
 ## Requirements
 
@@ -59,17 +63,20 @@ The Angular OIDC client is `ebank-web` (public, authorization code with PKCE); i
 
 Check the realm import at `http://localhost:8080/realms/ebank/.well-known/openid-configuration`. To check Kafka, run `docker compose exec kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:19092 --list`. `docker compose down` stops the services and keeps their named volumes. PostgreSQL creates the three databases only when its volume is first initialized; Keycloak imports the realm only if it does not already exist.
 
-This infrastructure is ready for the Suite implementation. The current Angular and Spring services still use their original unauthenticated APIs and in-memory H2 data; the credit and notification services have not been added yet.
+Credit Service uses the `ebank_credit` database. The existing customer, account, and chatbot services still use their original unauthenticated APIs; their security integration and the Angular credit screens are separate upcoming tasks. The notification service has not been added yet.
 
 ## Start the system
 
-From the repository root, build all Java modules with `mvn -f backend/pom.xml package`. Start each module in its own terminal, in this order:
+From the repository root, build all Java modules with Java 21 using `mvn -f backend/pom.xml package`. Start Docker Compose before Credit Service. Start each Java module in its own terminal, in this order:
 
 1. `cd backend/discovery-service && mvn spring-boot:run`
 2. `cd backend/customer-service && mvn spring-boot:run`
 3. `cd backend/ebank-service && mvn spring-boot:run`
 4. `cd backend/gateway && mvn spring-boot:run`
-5. Set `OPENAI_API_KEY`, then `cd backend/ebank-chatbot && mvn spring-boot:run`
+5. `cd backend/credit-service && mvn spring-boot:run`
+6. Set `OPENAI_API_KEY`, then `cd backend/ebank-chatbot && mvn spring-boot:run`
+
+Docker Compose reads `.env` automatically. Maven does not: export the variables from `.env` in each relevant shell if you changed the local database password or service URLs.
 
 The Config Server can be started with `cd backend/config-server && mvn spring-boot:run`. It is optional for the default setup because each service currently reads its own `application.yml`; the services are not configured to fetch settings from the Config Server. The server uses the native profile, and `CONFIG_REPO` sets the directory from which it serves configuration files.
 
@@ -93,6 +100,21 @@ Swagger UI is available at `http://localhost:8056/swagger-ui.html` and `http://l
 
 The MCP endpoints use `/mcp` on ports 8056 and 8057. In Postman, create an MCP request with Streamable HTTP to `http://localhost:8056/mcp` or `http://localhost:8057/mcp` and list/call the advertised tools. The chatbot loads the same tools from these two endpoints at startup.
 
+## Credit Service API
+
+Credit Service is available through the gateway at `http://localhost:9999/credit-requests` or directly on port 8059. Every request needs a Keycloak bearer token with the `ebank-api` audience. The client role is `CLIENT`; the counselor role is `CONSEILLER`. A client's identity comes from the token's `sub` claim, never from a request field.
+
+| Role | Operation | Request |
+| --- | --- | --- |
+| Client | Submit | `POST /credit-requests` with `{"amount":2500.00,"durationMonths":12}` |
+| Client | My applications | `GET /credit-requests/mine` |
+| Counselor | List applications | `GET /credit-requests?from=2026-12-01&to=2026-12-31` |
+| Counselor | One application | `GET /credit-requests/{reference}` |
+| Counselor | Decide | `POST /credit-requests/{reference}/decision` with `{"decision":"ACCEPTED","reason":"Meets criteria"}`; `REJECTED` is also valid |
+| Counselor | Dashboard | `GET /credit-requests/dashboard?from=2026-12-01&to=2026-12-31` |
+
+The optional `from` and `to` filters are inclusive UTC dates based on submission time. The dashboard returns pending, accepted, and rejected counts plus `averageDecisionDelaySeconds` for decided applications; that value is `null` when none have been decided. A second decision returns HTTP 409. The [Postman collection](postman_collection.json) includes these requests; set its `CLIENT_TOKEN`, `CONSEILLER_TOKEN`, and `CREDIT_REFERENCE` variables after obtaining tokens through Keycloak's authorization code flow with PKCE.
+
 ## Telegram and Discord
 
 Create a Telegram bot with BotFather and set `TELEGRAM_BOT_TOKEN` before starting the chatbot. It polls Telegram for text messages and sends each question to the same `EBankAgent` used by the web controller. The Telegram library's current Spring Boot long-polling integration follows its [official Spring Boot example](https://rubenlagus.github.io/TelegramBotsDocumentation/lesson-9.html).
@@ -103,4 +125,4 @@ Tokens are optional; the chatbot starts without either bot. Discord slash comman
 
 ## Data storage
 
-Customer Service and EBank Service use in-memory H2 databases. Their data resets when the corresponding service restarts. The chatbot requires a valid OpenAI API key for model requests; CRUD and MCP operations do not.
+Customer Service and EBank Service use in-memory H2 databases. Their data resets when the corresponding service restarts. Credit Service stores applications and final decisions in PostgreSQL. The chatbot requires a valid OpenAI API key for model requests; the credit REST API does not.
