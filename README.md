@@ -133,6 +133,8 @@ Ce test utilise la vraie conversation Java et le vrai client MCP, puis vérifie 
 
 L'ancien assistant IA de l'écran **AI Assistant** requiert `OPENAI_API_KEY`. Si Discord est activé, configurez `DISCORD_BOT_TOKEN` et `DISCORD_ALLOWED_USER_IDS` (liste d'identifiants Discord séparés par des virgules); sans liste, les commandes `/ask` sont refusées. Les anciennes bases Customer Service et EBank Service restent H2 en mémoire; leurs données sont réinitialisées au redémarrage.
 
+Sans clé OpenAI, le chatbot démarre pour le crédit Telegram, mais l'API `/chat` de l'ancien assistant IA est indisponible.
+
 ## Captures d'écran
 
 Captures Chromium de la démonstration locale avec des données fictives, le 26 décembre 2026 :
